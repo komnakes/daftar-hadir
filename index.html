@@ -71,7 +71,7 @@
     <button type="button" onclick="sinkronkanDariSheet(true)" class="underline font-extrabold ml-1">muat ulang data</button>.
   </div>
 
-  <!-- Pop-up Sukses Besar Peserta -->
+  <!-- Pop-up Sukses Besar Peserta (dengan Nama, Jabatan, Unit Kerja) -->
   <div id="success-absen-modal" onclick="if(event.target===this) tutupModalSuksesAbsen()" class="fixed inset-0 bg-black/65 backdrop-blur-sm z-[70] hidden items-center justify-center p-4 no-print">
     <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 text-center border-2 border-emerald-400 animate-modal space-y-4">
       <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shadow-inner">
@@ -85,11 +85,13 @@
           TELAH BERHASIL TERDATA
         </h3>
       </div>
-      <div class="bg-kemenkes-soft/70 border border-emerald-200 rounded-2xl p-3 text-xs text-gray-700 space-y-1 text-left">
+      <div class="bg-kemenkes-soft/70 border border-emerald-200 rounded-2xl p-3.5 text-xs text-gray-700 space-y-1.5 text-left">
+        <div><strong>Jabatan:</strong> <span id="success-modal-jabatan">-</span></div>
+        <div><strong>Unit Kerja / Instalasi:</strong> <span id="success-modal-unit">-</span></div>
         <div><strong>Kegiatan:</strong> <span id="success-modal-topik">-</span></div>
         <div><strong>Waktu Tercatat:</strong> <span id="success-modal-jam">-</span></div>
       </div>
-      <p class="text-[11px] text-gray-500">Anda tidak perlu mengisi ulang daftar hadir untuk kegiatan ini.</p>
+      <p class="text-[11px] text-gray-500">Pastikan data di atas sudah sesuai. Anda tidak perlu mengisi ulang daftar hadir untuk kegiatan ini.</p>
       <button type="button" onclick="tutupModalSuksesAbsen()" class="w-full py-3 rounded-xl bg-kemenkes text-white font-bold text-sm hover:bg-kemenkes-dark">Tutup</button>
     </div>
   </div>
@@ -111,17 +113,18 @@
     </div>
   </div>
 
-  <!-- Modal Input Manual / Rekap Offline (Admin) -->
+  <!-- Modal Input Manual / Edit Peserta (Admin) -->
   <div id="manual-absen-modal" onclick="if(event.target===this) tutupModalManualAbsen()" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
     <div onclick="event.stopPropagation()" class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-5 sm:p-6 border border-kemenkes-accent animate-modal">
       <div class="flex items-center justify-between mb-4 border-b border-gray-100 pb-3">
         <div>
-          <h3 class="font-bold text-gray-900 text-base">Input Peserta Manual / Rekap Offline</h3>
-          <p class="text-[11px] text-gray-500">Bisa unggah foto TTD (PNG/JPG/JPEG), PDF, atau gambar langsung</p>
+          <h3 id="manual-modal-title" class="font-bold text-gray-900 text-base">Input Peserta Manual / Rekap Offline</h3>
+          <p class="text-[11px] text-gray-500">Bisa unggah file TTD (PNG/JPG/JPEG/PDF) atau gambar langsung</p>
         </div>
         <button type="button" onclick="tutupModalManualAbsen()" class="text-gray-400 hover:text-gray-600 p-1.5 rounded-lg"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <form onsubmit="submitManualAbsen(event)" class="space-y-3 text-xs sm:text-sm">
+        <input type="hidden" id="manual-edit-id" />
         <div>
           <label class="block text-xs font-bold text-gray-700 mb-1">Pilih Kegiatan *</label>
           <select id="manual-kegiatan" required class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white"></select>
@@ -139,12 +142,16 @@
           <input type="text" id="manual-jam" placeholder="Contoh: 08:15 WIB" class="w-full px-3 py-2 rounded-xl border border-gray-300" />
         </div>
         <div class="space-y-2 pt-1">
+          <div id="manual-existing-sig-wrap" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-center">
+            <p class="text-[11px] font-bold text-emerald-800 mb-1">TTD Saat Ini (biarkan kosong jika tidak ingin mengganti)</p>
+            <div id="manual-existing-sig-content"></div>
+          </div>
           <div class="flex gap-2">
             <button type="button" id="btn-mode-upload" onclick="setManualSigMode('upload')" class="flex-1 py-2 rounded-xl text-xs font-bold bg-kemenkes text-white">Upload File TTD</button>
             <button type="button" id="btn-mode-draw" onclick="setManualSigMode('draw')" class="flex-1 py-2 rounded-xl text-xs font-bold bg-gray-100 text-gray-700">Gambar Langsung</button>
           </div>
           <div id="manual-sig-upload-wrap" class="space-y-2 bg-gray-50 border border-dashed border-gray-300 rounded-xl p-3">
-            <input type="file" id="manual-sig-file" accept="image/png,image/jpeg,image/jpg,application/pdf" onchange="previewManualSigFile(event)" class="w-full text-xs text-gray-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-kemenkes file:text-white cursor-pointer" />
+            <input type="file" id="manual-sig-file" accept="image/png,image/jpeg,image/jpg,image/webp,application/pdf" onchange="previewManualSigFile(event)" class="w-full text-xs text-gray-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-kemenkes file:text-white cursor-pointer" />
             <div id="manual-sig-preview" class="hidden pt-1 text-center"></div>
           </div>
           <div id="manual-sig-draw-wrap" class="hidden space-y-1.5">
@@ -156,7 +163,7 @@
         </div>
         <div class="flex justify-end gap-2 pt-3">
           <button type="button" onclick="tutupModalManualAbsen()" class="px-4 py-2 rounded-xl border border-gray-300 text-xs font-semibold">Batal</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-kemenkes text-white text-xs font-bold hover:bg-kemenkes-dark">Simpan Peserta</button>
+          <button type="submit" id="btn-save-manual-absen" class="px-5 py-2 rounded-xl bg-kemenkes text-white text-xs font-bold hover:bg-kemenkes-dark">Simpan Peserta</button>
         </div>
       </form>
     </div>
@@ -200,7 +207,7 @@
             <div><label for="modal-doc-caption" class="block text-xs font-bold text-gray-700 mb-1">Keterangan / Caption Foto</label><input type="text" id="modal-doc-caption" placeholder="Contoh: Sesi diskusi & foto bersama" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs sm:text-sm" /></div>
             <div><label for="modal-doc-files" class="block text-xs font-bold text-gray-700 mb-1">Pilih Foto (Maks. <strong>10 MB / foto</strong>) <span class="text-red-500">*</span></label><input type="file" id="modal-doc-files" accept="image/*" multiple required class="w-full text-xs text-gray-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-kemenkes file:text-white bg-white border border-gray-300 rounded-xl cursor-pointer" /></div>
           </div>
-          <p class="text-[11px] text-emerald-800"><i class="fa-solid fa-bolt mr-1"></i> Foto dioptimalkan otomatis (tetap tajam maks. 1600px) agar unggah ke Google Drive jauh lebih cepat.</p>
+          <p class="text-[11px] text-emerald-800"><i class="fa-solid fa-bolt mr-1"></i> Foto dioptimalkan otomatis (tetap tajam maks. 1600px) agar unggah ke Google Drive lebih cepat.</p>
           <div class="flex justify-end"><button type="submit" id="btn-upload-doc" class="px-4 py-2 rounded-xl bg-kemenkes text-white text-xs font-bold hover:bg-kemenkes-dark flex items-center gap-1.5"><i class="fa-solid fa-cloud-arrow-up"></i> Unggah ke Google Drive</button></div>
         </form>
         <div id="modal-doc-gallery" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
@@ -293,11 +300,11 @@
         </div>
       </div>
 
-      <!-- Info Sudah Absen di Perangkat Ini -->
+      <!-- Info Sudah Absen di Perangkat Ini (lengkap Nama, Jabatan, Unit Kerja) -->
       <div id="already-submitted-banner" class="hidden bg-emerald-50 border-2 border-emerald-400 rounded-2xl p-4 sm:p-5 text-center space-y-2.5">
         <div class="w-12 h-12 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-check-double text-2xl"></i></div>
         <p class="text-sm font-extrabold text-emerald-900">Anda sudah mengisi daftar hadir kegiatan ini</p>
-        <p id="already-submitted-detail" class="text-xs text-emerald-800">-</p>
+        <div id="already-submitted-detail" class="bg-white/80 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900 text-left space-y-1 max-w-sm mx-auto">-</div>
         <button type="button" onclick="bukaFormUntukPesertaLain()" class="px-4 py-1.5 rounded-xl bg-white border border-emerald-300 text-emerald-800 text-xs font-semibold hover:bg-emerald-100">Isi untuk peserta lain</button>
       </div>
 
@@ -349,7 +356,8 @@
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4">
             <div><h2 class="font-bold text-gray-900 text-base sm:text-lg">Riwayat & Rekap Daftar Hadir</h2><p class="text-xs text-gray-500">Pilih agenda untuk melihat rekap berderet rapi beserta dokumentasi masing-masing.</p></div>
             <div class="flex flex-wrap gap-2">
-              <button type="button" onclick="bukaModalManualAbsen()" class="px-3 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-600"><i class="fa-solid fa-user-plus mr-1"></i> + Input Manual / Offline</button>
+              <button type="button" onclick="bukaModalManualAbsen()" class="px-3 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-600"><i class="fa-solid fa-user-plus mr-1"></i> + Input Manual</button>
+              <label class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 cursor-pointer flex items-center gap-1"><i class="fa-solid fa-file-import"></i> Import Excel<input type="file" accept=".xlsx" class="hidden" onchange="handleImportExcel(event)" /></label>
               <button type="button" onclick="sinkronkanDariSheet(true)" class="px-3 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold hover:bg-sky-700"><i class="fa-solid fa-arrows-rotate mr-1"></i> Refresh</button>
               <button type="button" onclick="exportExcelStyled()" class="px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800"><i class="fa-solid fa-file-excel mr-1"></i> Export Excel</button>
               <button type="button" onclick="bukaModalPDFOptions()" class="px-3.5 py-2 rounded-xl bg-kemenkes-dark text-white text-xs font-bold hover:bg-black"><i class="fa-solid fa-file-pdf mr-1"></i> Export PDF / Cetak</button>
@@ -505,16 +513,16 @@
     </div>
   </footer>
 
-  <!-- AREA CETAK (Tiap kegiatan punya halaman, kop logo Kemenkes, perihal, tabel, & fotonya sendiri) -->
+  <!-- AREA CETAK -->
   <div id="print-area">
     <div id="print-sessions-container"></div>
   </div>
 
   <script>
     // GANTI DENGAN URL WEB APP APPS SCRIPT BARU ANDA (/exec)
-    const DEFAULT_SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbydkmjJohJruH0sJb1cBFjMuXPK-K296_5nv7aiJ05mIBRjfXDRttGUFh4e0sEJ6z7tFQ/exec';
+    const DEFAULT_SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbw5AUZ8HR3G2LqcGh7JfgT4G290JJGwU4TUb9hbrVi0-rozD9dmpKkk-6Qpj6sxFYJPyQ/exec';
 
-    const LS_KEYS = { SHEET_URL: 'rscm_komnakes_sheet_url_v11', SUBMITTED_PREFIX: 'rscm_absen_done_' };
+    const LS_KEYS = { SHEET_URL: 'rscm_komnakes_sheet_url_v12', SUBMITTED_PREFIX: 'rscm_absen_done_' };
     const DEFAULT_LOGO_SVG = `<svg viewBox="0 0 440 96" class="h-full w-full object-contain block" xmlns="http://www.w3.org/2000/svg"><g transform="translate(8,6)"><rect x="28" y="0" width="24" height="84" rx="12" fill="#00B5A5"/><rect x="0" y="30" width="80" height="24" rx="12" fill="#00B5A5"/><polygon points="40,42 74,14 74,70" fill="#C4D600"/></g><text x="104" y="45" font-family="Inter,Arial,sans-serif" font-size="38" font-weight="800" fill="#00B5A5">Kemenkes</text><text x="104" y="79" font-family="Inter,Arial,sans-serif" font-size="23" font-weight="700" fill="#006B68">RS Cipto Mangunkusumo</text></svg>`;
 
     let kegiatanList = [], dataAbsen = [], dataDocs = [], dataLogs = [];
@@ -523,7 +531,8 @@
     let undoStack = [], redoStack = [], overrideAllowSameDevice = false;
     let currentStatusFilter = 'ongoing', isAdminLoggedIn = false, isAdminPreviewingPeserta = false, qrInstance = null;
     let sigCanvas, sigCtx, isDrawing = false, hasSigned = false;
-    let manualSigCanvas, manualSigCtx, isManualDrawing = false, hasManualSigned = false, manualSigMode = 'upload', manualSigPdfBase64 = '', manualSigImgDataUrl = '';
+    let manualSigCanvas, manualSigCtx, isManualDrawing = false, hasManualSigned = false, manualSigMode = 'upload';
+    let manualSigPdfBase64 = '', manualSigImgDataUrl = '', manualFilePromise = null;
 
     const nowWibStr = () => new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'medium' }).format(new Date()) + ' WIB';
     const uid = () => `${Date.now()}-${Math.floor(Math.random() * 10000)}`;
@@ -588,7 +597,7 @@
       finally { isSyncing = false; if (showMsg) setLoading(false); }
     }
 
-    // Undo / Redo lengkap (Absensi, Kegiatan, Dokumentasi)
+    // Undo / Redo lengkap
     function updateUndoRedoButtons() {
       const u = document.getElementById('btn-undo-admin'), r = document.getElementById('btn-redo-admin');
       if (u) { u.disabled = !undoStack.length; document.getElementById('undo-count-badge').textContent = undoStack.length; }
@@ -600,11 +609,14 @@
       if (act.type === 'deleteAbsen') {
         const res = await postToSheet({ type: 'addAbsen', item: act.item, forceAllow: true, isUndo: true }, 'Mengembalikan peserta...');
         ok = res.status === 'ok';
+      } else if (act.type === 'editAbsen') {
+        const res = await postToSheet({ type: 'updateAbsen', item: act.before, logLabel: 'Undo Edit Peserta' }, 'Mengembalikan data peserta...');
+        ok = res.status === 'ok';
       } else if (act.type === 'deleteKegiatan') {
         const res = await postToSheet({ type: 'saveKegiatan', item: act.item, logLabel: 'Undo Hapus Kegiatan' }, 'Mengembalikan kegiatan...');
         ok = res.status === 'ok';
       } else if (act.type === 'editKegiatan') {
-        const res = await postToSheet({ type: 'saveKegiatan', item: act.before, logLabel: 'Undo Edit Kegiatan' }, 'Mengembalikan perubahan kegiatan...');
+        const res = await postToSheet({ type: 'saveKegiatan', item: act.before, logLabel: 'Undo Edit Kegiatan' }, 'Mengembalikan kegiatan...');
         ok = res.status === 'ok';
       } else if (act.type === 'deleteDoc') {
         const res = await postToSheet({ type: 'restoreDoc', doc: act.doc }, 'Memulihkan foto...');
@@ -617,13 +629,16 @@
       const act = redoStack.pop(); if (!act) return;
       let ok = false;
       if (act.type === 'deleteAbsen') {
-        const res = await postToSheet({ type: 'deleteAbsen', id: act.item.id, detail: act.item.nama, isRedo: true }, 'Menghapus ulang peserta...');
+        const res = await postToSheet({ type: 'deleteAbsen', id: act.item.id, detail: act.item.nama, isRedo: true }, 'Menghapus ulang...');
+        ok = res.status === 'ok';
+      } else if (act.type === 'editAbsen') {
+        const res = await postToSheet({ type: 'updateAbsen', item: act.after, logLabel: 'Redo Edit Peserta' }, 'Menerapkan ulang edit...');
         ok = res.status === 'ok';
       } else if (act.type === 'deleteKegiatan') {
-        const res = await postToSheet({ type: 'deleteKegiatan', id: act.item.id, detail: act.item.topik, isRedo: true }, 'Menghapus ulang kegiatan...');
+        const res = await postToSheet({ type: 'deleteKegiatan', id: act.item.id, detail: act.item.topik, isRedo: true }, 'Menghapus ulang...');
         ok = res.status === 'ok';
       } else if (act.type === 'editKegiatan') {
-        const res = await postToSheet({ type: 'saveKegiatan', item: act.after, logLabel: 'Redo Edit Kegiatan' }, 'Menerapkan ulang perubahan...');
+        const res = await postToSheet({ type: 'saveKegiatan', item: act.after, logLabel: 'Redo Edit Kegiatan' }, 'Menerapkan ulang...');
         ok = res.status === 'ok';
       } else if (act.type === 'deleteDoc') {
         const res = await postToSheet({ type: 'deleteDoc', id: act.doc.id, detail: act.doc.caption, isRedo: true }, 'Menghapus ulang foto...');
@@ -661,7 +676,6 @@
       if (res.status === 'ok') { currentLogoUrl = ''; renderLogo(); showToast('Logo dikembalikan ke default.', 'info'); }
     }
 
-    // Password Visibility & Konfirmasi
     function togglePasswordVisibility(id, iconId) { const i = document.getElementById(id), ic = document.getElementById(iconId); const p = i.type === 'password'; i.type = p ? 'text' : 'password'; ic.className = p ? 'fa-regular fa-eye-slash text-xs' : 'fa-regular fa-eye text-xs'; }
     function cekKecocokanPassword() {
       const n = document.getElementById('cfg-pass-new').value, c = document.getElementById('cfg-pass-confirm').value;
@@ -735,7 +749,12 @@
       try {
         const saved = JSON.parse(localStorage.getItem(LS_KEYS.SUBMITTED_PREFIX + kegId) || 'null');
         if (saved && saved.nama) {
-          document.getElementById('already-submitted-detail').textContent = `Atas nama ${saved.nama} • tercatat pukul ${saved.jam || '-'}.`;
+          document.getElementById('already-submitted-detail').innerHTML = `
+            <div><strong>Nama:</strong> ${saved.nama}</div>
+            <div><strong>Jabatan:</strong> ${saved.jabatan || '-'}</div>
+            <div><strong>Unit Kerja:</strong> ${saved.unit || '-'}</div>
+            <div><strong>Waktu:</strong> ${saved.jam || '-'}</div>
+          `;
           banner.classList.remove('hidden'); form.classList.add('hidden'); return;
         }
       } catch {}
@@ -816,7 +835,6 @@
       }).join('') : `<div class="col-span-full text-center py-10 text-xs text-gray-400">Tidak ada kegiatan.</div>`;
     }
 
-    // Optimasi Foto Dokumentasi (cepat diunggah, tetap tajam 1600px)
     function optimizeImageForFastUpload(file) {
       return new Promise((resolve, reject) => {
         if (file.size < 450 * 1024) {
@@ -907,18 +925,22 @@
       if (!hasSigned) { showToast('Wajib membubuhkan tanda tangan digital.', 'warning'); return; }
 
       const nama = document.getElementById('input-nama').value.trim();
+      const unit = document.getElementById('input-unit').value.trim();
+      const jabatan = document.getElementById('input-jabatan').value.trim();
       const jam = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()) + ' WIB';
-      const item = { id: uid(), kegiatanId: k.id, topik: k.topik, nama, unit: document.getElementById('input-unit').value.trim(), jabatan: document.getElementById('input-jabatan').value.trim(), jamHadir: jam, modeTtd: 'TTD Digital', signature: sigCanvas.toDataURL('image/png') };
+      const item = { id: uid(), kegiatanId: k.id, topik: k.topik, nama, unit, jabatan, jamHadir: jam, modeTtd: 'TTD Digital', signature: sigCanvas.toDataURL('image/png') };
 
       const btn = document.getElementById('btn-submit-absen'); btn.disabled = true;
       const res = await postToSheet({ type: 'addAbsen', item }, 'Menyimpan daftar hadir...');
       btn.disabled = false;
 
       if (res.status === 'ok') {
-        localStorage.setItem(LS_KEYS.SUBMITTED_PREFIX + k.id, JSON.stringify({ nama, jam }));
+        localStorage.setItem(LS_KEYS.SUBMITTED_PREFIX + k.id, JSON.stringify({ nama, unit, jabatan, jam }));
         overrideAllowSameDevice = false;
         e.target.reset(); clearSignature();
         document.getElementById('success-modal-nama').textContent = nama;
+        document.getElementById('success-modal-jabatan').textContent = jabatan;
+        document.getElementById('success-modal-unit').textContent = unit;
         document.getElementById('success-modal-topik').textContent = k.topik;
         document.getElementById('success-modal-jam').textContent = jam;
         const m = document.getElementById('success-absen-modal'); m.classList.remove('hidden'); m.classList.add('flex');
@@ -927,7 +949,7 @@
       else showToast(res.message || 'Gagal menyimpan. Mohon coba lagi.', 'error');
     }
 
-    // Input Manual / Rekap Offline (Admin)
+    // Input Manual & Edit Peserta (Admin) — TTD upload ditunggu penuh agar tidak pernah kosong!
     function initManualSignaturePad() {
       manualSigCanvas = document.getElementById('manual-signature-pad'); if (!manualSigCanvas) return;
       manualSigCtx = manualSigCanvas.getContext('2d');
@@ -948,55 +970,118 @@
       document.getElementById('btn-mode-draw').className = mode === 'draw' ? 'flex-1 py-2 rounded-xl text-xs font-bold bg-kemenkes text-white' : 'flex-1 py-2 rounded-xl text-xs font-bold bg-gray-100 text-gray-700';
       if (mode === 'draw') setTimeout(resizeManualCanvas, 40);
     }
+    function processManualSigFile(file) {
+      return new Promise((resolve) => {
+        if (!file) { resolve({ img: '', pdf: '' }); return; }
+        const r = new FileReader();
+        if (file.type === 'application/pdf') {
+          r.onload = (ev) => resolve({ img: '', pdf: String(ev.target.result).split(',')[1] });
+          r.readAsDataURL(file);
+        } else {
+          r.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              const cv = document.createElement('canvas'); let w = img.width, h = img.height, max = 380;
+              if (Math.max(w, h) > max) { const s = max / Math.max(w, h); w = Math.round(w * s); h = Math.round(h * s); }
+              cv.width = w; cv.height = h;
+              const ctx = cv.getContext('2d');
+              ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve({ img: cv.toDataURL('image/jpeg', 0.8), pdf: '' });
+            };
+            img.onerror = () => resolve({ img: '', pdf: '' });
+            img.src = ev.target.result;
+          };
+          r.readAsDataURL(file);
+        }
+      });
+    }
     function previewManualSigFile(e) {
       const f = e.target.files?.[0]; manualSigImgDataUrl = ''; manualSigPdfBase64 = '';
       const prev = document.getElementById('manual-sig-preview');
-      if (!f) { prev.classList.add('hidden'); return; }
-      const r = new FileReader();
-      if (f.type === 'application/pdf') {
-        r.onload = (ev) => { manualSigPdfBase64 = String(ev.target.result).split(',')[1]; prev.innerHTML = `<span class="text-xs font-bold text-kemenkes"><i class="fa-solid fa-file-pdf mr-1"></i> PDF siap diunggah: ${f.name}</span>`; prev.classList.remove('hidden'); };
-        r.readAsDataURL(f);
-      } else {
-        r.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => {
-            const cv = document.createElement('canvas'); let w = img.width, h = img.height, max = 380;
-            if (Math.max(w, h) > max) { const s = max / Math.max(w, h); w = Math.round(w * s); h = Math.round(h * s); }
-            cv.width = w; cv.height = h; cv.getContext('2d').drawImage(img, 0, 0, w, h);
-            manualSigImgDataUrl = cv.toDataURL('image/png');
-            prev.innerHTML = `<img src="${manualSigImgDataUrl}" class="max-h-20 mx-auto object-contain border rounded bg-white p-1" />`; prev.classList.remove('hidden');
-          };
-          img.src = ev.target.result;
-        };
-        r.readAsDataURL(f);
-      }
+      if (!f) { prev.classList.add('hidden'); manualFilePromise = null; return; }
+      manualFilePromise = processManualSigFile(f).then((res) => {
+        manualSigImgDataUrl = res.img; manualSigPdfBase64 = res.pdf;
+        if (res.pdf) { prev.innerHTML = `<span class="text-xs font-bold text-kemenkes"><i class="fa-solid fa-file-pdf mr-1"></i> PDF siap diunggah: ${f.name}</span>`; prev.classList.remove('hidden'); }
+        else if (res.img) { prev.innerHTML = `<img src="${res.img}" class="max-h-20 mx-auto object-contain border rounded bg-white p-1" />`; prev.classList.remove('hidden'); }
+        return res;
+      });
     }
-    function bukaModalManualAbsen() {
+    function bukaModalManualAbsen(editId = '') {
       const sel = document.getElementById('manual-kegiatan');
       sel.innerHTML = kegiatanList.map((k) => `<option value="${k.id}">${k.topik} (${formatTanggalIndo(k.tanggal)})</option>`).join('');
-      manualSigImgDataUrl = ''; manualSigPdfBase64 = ''; document.getElementById('manual-sig-preview').classList.add('hidden');
-      document.getElementById('manual-jam').value = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()) + ' WIB';
+      manualSigImgDataUrl = ''; manualSigPdfBase64 = ''; manualFilePromise = null;
+      document.getElementById('manual-sig-file').value = '';
+      document.getElementById('manual-sig-preview').classList.add('hidden');
+      const existingWrap = document.getElementById('manual-existing-sig-wrap');
+      const existingContent = document.getElementById('manual-existing-sig-content');
+
+      if (editId) {
+        const p = dataAbsen.find((x) => String(x.id) === String(editId));
+        if (!p) return;
+        document.getElementById('manual-modal-title').textContent = 'Edit Data & TTD Peserta';
+        document.getElementById('manual-edit-id').value = p.id;
+        sel.value = p.kegiatanId;
+        document.getElementById('manual-nama').value = p.nama;
+        document.getElementById('manual-unit').value = p.unit;
+        document.getElementById('manual-jabatan').value = p.jabatan;
+        document.getElementById('manual-jam').value = p.jamHadir || '';
+        document.getElementById('btn-save-manual-absen').textContent = 'Simpan Perubahan';
+        if (p.signature) { existingContent.innerHTML = renderSignatureCell(p.signature); existingWrap.classList.remove('hidden'); }
+        else existingWrap.classList.add('hidden');
+      } else {
+        document.getElementById('manual-modal-title').textContent = 'Input Peserta Manual / Rekap Offline';
+        document.getElementById('manual-edit-id').value = '';
+        document.getElementById('manual-nama').value = '';
+        document.getElementById('manual-unit').value = '';
+        document.getElementById('manual-jabatan').value = '';
+        document.getElementById('manual-jam').value = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()) + ' WIB';
+        document.getElementById('btn-save-manual-absen').textContent = 'Simpan Peserta';
+        existingWrap.classList.add('hidden');
+      }
       setManualSigMode('upload');
       const m = document.getElementById('manual-absen-modal'); m.classList.remove('hidden'); m.classList.add('flex');
     }
     function tutupModalManualAbsen() { const m = document.getElementById('manual-absen-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
     async function submitManualAbsen(e) {
       e.preventDefault();
+      if (manualFilePromise) await manualFilePromise;
+      const editId = document.getElementById('manual-edit-id').value;
       const kegId = document.getElementById('manual-kegiatan').value;
       const keg = kegiatanList.find((k) => String(k.id) === String(kegId));
       if (!keg) return;
-      let signature = '';
-      if (manualSigMode === 'draw' && hasManualSigned) signature = manualSigCanvas.toDataURL('image/png');
-      else if (manualSigMode === 'upload' && manualSigImgDataUrl) signature = manualSigImgDataUrl;
+
+      const before = editId ? dataAbsen.find((x) => String(x.id) === String(editId)) : null;
+      let signature = before ? (before.signature || '') : '';
+      let sigPdfBase64 = '';
+      if (manualSigMode === 'draw' && hasManualSigned) { signature = manualSigCanvas.toDataURL('image/png'); }
+      else if (manualSigMode === 'upload') {
+        if (manualSigPdfBase64) { sigPdfBase64 = manualSigPdfBase64; signature = ''; }
+        else if (manualSigImgDataUrl) { signature = manualSigImgDataUrl; }
+      }
+
       const item = {
-        id: uid(), kegiatanId: keg.id, topik: keg.topik, nama: document.getElementById('manual-nama').value.trim(),
-        unit: document.getElementById('manual-unit').value.trim(), jabatan: document.getElementById('manual-jabatan').value.trim(),
-        jamHadir: document.getElementById('manual-jam').value.trim() || '-', modeTtd: manualSigPdfBase64 ? 'TTD PDF' : 'Upload Admin',
-        signature, sigPdfBase64: manualSigMode === 'upload' ? manualSigPdfBase64 : ''
+        id: editId || uid(), kegiatanId: keg.id, topik: keg.topik,
+        nama: document.getElementById('manual-nama').value.trim(),
+        unit: document.getElementById('manual-unit').value.trim(),
+        jabatan: document.getElementById('manual-jabatan').value.trim(),
+        jamHadir: document.getElementById('manual-jam').value.trim() || '-',
+        modeTtd: sigPdfBase64 ? 'TTD PDF' : (editId ? (before?.modeTtd || 'Edit Admin') : 'Upload Admin'),
+        signature, sigPdfBase64
       };
-      const res = await postToSheet({ type: 'addAbsen', item, isAdminManual: true, forceAllow: true }, 'Menyimpan peserta manual...');
-      if (res.status === 'ok') { showToast('Peserta manual berhasil ditambahkan!', 'success'); e.target.reset(); tutupModalManualAbsen(); await sinkronkanDariSheet(false); }
-      else showToast(res.message || 'Gagal.', 'error');
+
+      const res = await postToSheet(
+        editId ? { type: 'updateAbsen', item } : { type: 'addAbsen', item, isAdminManual: true, forceAllow: true },
+        editId ? 'Memperbarui data peserta...' : 'Menyimpan peserta manual...'
+      );
+      if (res.status === 'ok') {
+        if (editId && before) {
+          undoStack.push({ type: 'editAbsen', before: JSON.parse(JSON.stringify(before)), after: JSON.parse(JSON.stringify({ ...item, signature: res.signature || signature })), label: `Edit "${item.nama}"` });
+          redoStack = []; updateUndoRedoButtons();
+        }
+        showToast(editId ? 'Data peserta berhasil diperbarui!' : 'Peserta manual berhasil ditambahkan!', 'success');
+        e.target.reset(); tutupModalManualAbsen(); await sinkronkanDariSheet(false);
+      } else showToast(res.message || 'Gagal.', 'error');
     }
 
     function renderSignatureCell(sig) {
@@ -1006,6 +1091,65 @@
         return `<a href="${url}" target="_blank" class="px-2 py-1 rounded bg-red-50 text-red-700 border border-red-200 text-[10px] font-bold"><i class="fa-solid fa-file-pdf mr-1"></i>Lihat PDF</a>`;
       }
       return `<img src="${sig}" class="h-9 max-w-[110px] mx-auto object-contain"/>`;
+    }
+
+    // Import Excel (.xlsx) format sama dengan hasil export sistem
+    async function handleImportExcel(e) {
+      const f = e.target.files?.[0]; if (!f || !window.ExcelJS) return;
+      e.target.value = '';
+      setLoading(true, 'Membaca file Excel...');
+      try {
+        const wb = new ExcelJS.Workbook();
+        await wb.xlsx.load(await f.arrayBuffer());
+        const ws = wb.worksheets[0];
+        if (!ws) { showToast('Sheet tidak ditemukan di file Excel.', 'error'); return; }
+
+        // Ambil mapping gambar tertanam berdasarkan baris
+        const rowImages = {};
+        ws.getImages().forEach((imgObj) => {
+          const media = wb.getImage(imgObj.imageId);
+          if (!media || !media.buffer) return;
+          const rowNum = Math.floor(imgObj.range.tl.nativeRow) + 1;
+          const b64 = btoa(String.fromCharCode(...new Uint8Array(media.buffer)));
+          const ext = media.extension === 'jpg' ? 'jpeg' : (media.extension || 'png');
+          rowImages[rowNum] = `data:image/${ext};base64,${b64}`;
+        });
+
+        const sessions = [];
+        let curSess = null;
+        const cleanColon = (v) => String(v || '').replace(/^:\s*/, '').trim();
+
+        ws.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+          const c1 = String(row.getCell(1).value || '').trim();
+          const c2 = String(row.getCell(2).value || '').trim();
+          if (c1.toLowerCase() === 'topik') {
+            curSess = { keg: { id: uid(), topik: cleanColon(c2), tanggal: '', jamMulai: '08:00', tempat: '-', status: 'completed', isRoutine: false }, rows: [] };
+            sessions.push(curSess);
+          } else if (curSess && c1.toLowerCase() === 'tanggal') {
+            curSess.keg.tanggal = cleanColon(c2);
+          } else if (curSess && c1.toLowerCase() === 'waktu') {
+            curSess.keg.jamMulai = cleanColon(c2).slice(0, 5) || '08:00';
+          } else if (curSess && c1.toLowerCase() === 'tempat') {
+            curSess.keg.tempat = cleanColon(c2) || '-';
+          } else if (curSess && /^\d+$/.test(c1) && c2) {
+            curSess.rows.push({
+              id: uid(),
+              nama: c2,
+              unit: String(row.getCell(3).value || '').trim(),
+              jabatan: String(row.getCell(4).value || '').trim(),
+              jamHadir: String(row.getCell(5).value || '-').trim(),
+              modeTtd: 'Import Excel',
+              signature: rowImages[rowNumber] || ''
+            });
+          }
+        });
+
+        if (!sessions.length) { showToast('Format Excel tidak sesuai dengan hasil export sistem.', 'warning'); return; }
+        const res = await postToSheet({ type: 'importBatch', sessions }, `Mengimpor ${sessions.length} kegiatan...`);
+        if (res.status === 'ok') { showToast(`Import selesai! ${res.kegCount} kegiatan & ${res.absCount} peserta masuk.`, 'success'); await sinkronkanDariSheet(false); }
+        else showToast(res.message || 'Gagal mengimpor Excel.', 'error');
+      } catch { showToast('Gagal membaca file Excel (.xlsx).', 'error'); }
+      finally { setLoading(false); }
     }
 
     function populateFilterTopik() {
@@ -1039,12 +1183,12 @@
             <span class="px-2.5 py-1 rounded-full bg-white border border-emerald-200 text-[11px] font-bold text-kemenkes-dark">${rows.length} Peserta</span>
           </div>
           <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs min-w-[660px]">
+            <table class="w-full text-left text-xs min-w-[680px]">
               <thead class="bg-kemenkes text-white uppercase text-[11px]">
-                <tr><th class="px-3 py-2.5 text-center w-10">No</th><th class="px-3 py-2.5">Nama</th><th class="px-3 py-2.5">Unit Kerja</th><th class="px-3 py-2.5">Jabatan</th><th class="px-3 py-2.5 text-center">Jam Hadir</th><th class="px-3 py-2.5 text-center">Tanda Tangan</th><th class="px-3 py-2.5 text-center w-12">Aksi</th></tr>
+                <tr><th class="px-3 py-2.5 text-center w-10">No</th><th class="px-3 py-2.5">Nama</th><th class="px-3 py-2.5">Unit Kerja</th><th class="px-3 py-2.5">Jabatan</th><th class="px-3 py-2.5 text-center">Jam Hadir</th><th class="px-3 py-2.5 text-center">Tanda Tangan</th><th class="px-3 py-2.5 text-center w-20">Aksi</th></tr>
               </thead>
               <tbody class="divide-y divide-gray-100">
-                ${rows.length ? rows.map((r, i) => `<tr><td class="px-3 py-2 text-center font-semibold">${i + 1}</td><td class="px-3 py-2 font-semibold">${r.nama}</td><td class="px-3 py-2">${r.unit}</td><td class="px-3 py-2">${r.jabatan}</td><td class="px-3 py-2 text-center">${r.jamHadir}</td><td class="px-3 py-1.5 text-center">${renderSignatureCell(r.signature)}</td><td class="px-3 py-2 text-center"><button type="button" onclick="hapusData('${r.id}')" class="text-red-500 p-1 hover:bg-red-50 rounded-lg"><i class="fa-solid fa-trash-can"></i></button></td></tr>`).join('') : `<tr><td colspan="7" class="text-center py-5 text-gray-400">Belum ada peserta.</td></tr>`}
+                ${rows.length ? rows.map((r, i) => `<tr><td class="px-3 py-2 text-center font-semibold">${i + 1}</td><td class="px-3 py-2 font-semibold">${r.nama}</td><td class="px-3 py-2">${r.unit}</td><td class="px-3 py-2">${r.jabatan}</td><td class="px-3 py-2 text-center">${r.jamHadir}</td><td class="px-3 py-1.5 text-center">${renderSignatureCell(r.signature)}</td><td class="px-3 py-2 text-center whitespace-nowrap"><button type="button" onclick="bukaModalManualAbsen('${r.id}')" title="Edit" class="text-sky-600 p-1 hover:bg-sky-50 rounded-lg mr-1"><i class="fa-solid fa-pen-to-square"></i></button><button type="button" onclick="hapusData('${r.id}')" title="Hapus" class="text-red-500 p-1 hover:bg-red-50 rounded-lg"><i class="fa-solid fa-trash-can"></i></button></td></tr>`).join('') : `<tr><td colspan="7" class="text-center py-5 text-gray-400">Belum ada peserta.</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -1088,8 +1232,9 @@
             const row = ws.addRow([i + 1, r.nama, r.unit, r.jabatan, r.jamHadir, isPdf ? r.signature.replace('PDF_LINK::', '') : '']);
             row.height = 46;
             row.eachCell((cell, colNum) => { cell.alignment = { vertical: 'middle', horizontal: colNum === 1 || colNum === 5 ? 'center' : 'left', wrapText: true }; cell.border = { top: { style: 'thin' }, bottom: { style: 'thin' }, left: { style: 'thin' }, right: { style: 'thin' } }; });
-            if (r.signature && r.signature.startsWith('data:image/png')) {
-              const imgId = wb.addImage({ base64: r.signature.split(',')[1], extension: 'png' });
+            if (r.signature && r.signature.startsWith('data:image/')) {
+              const ext = r.signature.startsWith('data:image/jpeg') ? 'jpeg' : 'png';
+              const imgId = wb.addImage({ base64: r.signature.split(',')[1], extension: ext });
               ws.addImage(imgId, { tl: { col: 5.1, row: row.number - 0.88 }, ext: { width: 110, height: 36 } });
             }
           });
@@ -1107,7 +1252,10 @@
     function eksekusiCetakPDF() {
       const showTs = document.getElementById('pdf-opt-timestamp').checked, showTotal = document.getElementById('pdf-opt-total').checked, showDocs = document.getElementById('pdf-opt-docs').checked, showJam = document.getElementById('pdf-opt-jam').checked, showSig = document.getElementById('pdf-opt-sig').checked;
       const { groups } = getGroupedSessions();
-      const logoHtml = currentLogoUrl ? `<img src="${currentLogoUrl}" style="max-height:44px;max-width:165px;object-fit:contain;"/>` : DEFAULT_LOGO_SVG;
+      // Ambil logo PERSIS sama seperti yang tampil di header web (rscmnew.png atau logo upload)
+      const headerImg = document.querySelector('#header-logo-wrap img');
+      const logoSrc = currentLogoUrl || (headerImg ? headerImg.src : 'rscmnew.png');
+      const logoHtml = `<img src="${logoSrc}" alt="Kemenkes RSCM" style="max-height:44px;max-width:165px;object-fit:contain;" />`;
       const printTs = nowWibStr();
 
       document.getElementById('print-sessions-container').innerHTML = groups.map(({ keg, rows, docs }) => `
@@ -1142,7 +1290,6 @@
       tutupModalPDFOptions(); setTimeout(() => window.print(), 250);
     }
 
-    // QR Code & Upload/Download Tent Card Canva
     function initQRIfNeeded() { const i = document.getElementById('qr-url-input'); if (!i.value) i.value = window.location.href.split('#')[0]; if (!qrInstance) generateQRCode(); }
     function generateQRCode() { const c = document.getElementById('qrcode-container'); c.innerHTML = ''; qrInstance = new QRCode(c, { text: document.getElementById('qr-url-input').value.trim() || window.location.href, width: 240, height: 240, colorDark: '#004D43', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H }); }
     function unduhQrSajaPNG() { const src = document.querySelector('#qrcode-container img')?.src || document.querySelector('#qrcode-container canvas')?.toDataURL('image/png'); if (!src) return; const a = document.createElement('a'); a.href = src; a.download = 'QR_Daftar_Hadir_KOMNAKES_RSCM.png'; a.click(); }
@@ -1166,7 +1313,7 @@
       const r = new FileReader();
       r.onload = async (ev) => {
         const res = await postToSheet({ type: 'saveTentCard', base64: String(ev.target.result).split(',')[1], mimeType: f.type, fileName: f.name }, 'Mengunggah Tent Card (kualitas asli)...');
-        if (res.status === 'ok') { currentTentCard = res.tentCard; renderTentCardSection(); showToast('Tent Card berhasil disimpan & bisa diunduh admin lain!', 'success'); }
+        if (res.status === 'ok') { currentTentCard = res.tentCard; renderTentCardSection(); showToast('Tent Card berhasil disimpan!', 'success'); }
         else showToast(res.message || 'Gagal unggah Tent Card.', 'error');
       };
       r.readAsDataURL(f);
